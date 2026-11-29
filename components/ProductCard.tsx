@@ -7,10 +7,10 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/components/CartProvider";
 import type { Product, ProductMedia } from "@/lib/products";
 
-const HOVER_SCALE = 1.1;
-const MIN_SCALE = 1.3;
-const HOVER_DELAY = 180;
-const PAD = { x: 16, top: 80, bottom: 16 };
+const HOVER_SCALE = 0.9;
+const MIN_SCALE = 1.08;
+const HOVER_DELAY = 280;
+const PAD = { x: 12, top: 64, bottom: 12 };
 
 const SPRING = { stiffness: 260, damping: 30, mass: 0.8 };
 
