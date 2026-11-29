@@ -14,7 +14,7 @@ async function HomeContent() {
               WEAR <span className="font-heading text-accent">the dark.</span>
             </h1>
             <p className="mt-4 font-display font-medium text-sm uppercase tracking-[0.2em] text-muted">
-              GOTHIC HERO. DARK BY DESIGN.
+              PREMIUM GOTHIC JEWELLERY.
             </p>
             <ExploreButton />
             {products.length === 0 && (
