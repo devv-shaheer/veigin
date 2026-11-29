@@ -22,5 +22,5 @@ async function ProductsContent({
   const title = sp.category
     ? sp.category.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase())
     : "All Products";
-  return <ProductsView title={title} filters={{ categorySlug: sp.category }} />;
+  return <ProductsView title={title} filters={{ categorySlug: sp.category }} grouped={!sp.category} />;
 }

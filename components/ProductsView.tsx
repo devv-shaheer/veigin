@@ -1,13 +1,16 @@
 import ProductCard from "@/components/ProductCard";
+import CategorySections from "@/components/CategorySections";
 import { getAllProducts } from "@/lib/products";
 import type { ProductFilters } from "@/lib/products";
 
 export default async function ProductsView({
   title,
   filters = {},
+  grouped = false,
 }: {
   title: string;
   filters?: ProductFilters;
+  grouped?: boolean;
 }) {
   const products = await getAllProducts(filters);
   return (
@@ -22,8 +25,10 @@ export default async function ProductsView({
       </div>
       {products.length === 0 ? (
         <p className="font-poppins text-sm text-muted">No products found.</p>
+      ) : grouped ? (
+        <CategorySections products={products} />
       ) : (
-        <div className="grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="product-grid grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
           {products.map((p, i) => (
             <ProductCard key={p.id} product={p} index={i} />
           ))}

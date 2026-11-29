@@ -130,7 +130,7 @@ export async function getAllProducts(filters: ProductFilters = {}): Promise<Prod
     if (filters.onSale) {
       sql += " AND p.compare_at_price IS NOT NULL AND p.compare_at_price > p.price";
     }
-    sql += " ORDER BY p.id";
+    sql += " ORDER BY (c.sort_order IS NULL), c.sort_order, p.id";
 
     const rows = await query<ProductListRow>(sql, params);
 
