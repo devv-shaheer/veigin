@@ -1,7 +1,8 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import type { Product } from "@/lib/products";
+import { bump, flyToTarget } from "@/lib/fly";
 
 export type CartItem = {
   productId: number;
@@ -20,6 +21,8 @@ type CartContextValue = {
   clear: () => void;
   subtotal: number;
   count: number;
+  registerCartTarget: (ref: HTMLAnchorElement | null) => void;
+  addItemWithFly: (product: Product, opts: { from: HTMLElement; quantity?: number; imageUrl?: string }) => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -29,6 +32,11 @@ const STORAGE_KEY = "veigin:cart";
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [hydrated, setHydrated] = useState(false);
+  const cartTargetEl = useRef<HTMLElement | null>(null);
+
+  const prefersReducedMotion = () =>
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   useEffect(() => {
     try {
@@ -51,6 +59,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [items, hydrated]);
 
   const addItem = useCallback((product: Product, quantity = 1) => {
+    if (!Number.isFinite(product.stock) || product.stock <= 0) return;
     const safeStock = Number.isFinite(product.stock) && product.stock > 0 ? product.stock : 1;
     setItems((prev) => {
       const existing = prev.find((i) => i.productId === product.id);
@@ -77,6 +86,36 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
+  const registerCartTarget = useCallback((ref: HTMLAnchorElement | null) => {
+    cartTargetEl.current = ref;
+  }, []);
+
+  const addItemWithFly = useCallback(
+    (product: Product, { from, quantity, imageUrl }: { from: HTMLElement; quantity?: number; imageUrl?: string }) => {
+      const fromRect = from.getBoundingClientRect();
+      const targetEl = cartTargetEl.current;
+      if (!targetEl || prefersReducedMotion()) {
+        addItem(product, quantity);
+        return;
+      }
+      const toRect = targetEl.getBoundingClientRect();
+      if (toRect.width === 0 || toRect.height === 0 || fromRect.width === 0 || fromRect.height === 0) {
+        addItem(product, quantity);
+        return;
+      }
+      flyToTarget({
+        from: fromRect,
+        to: toRect,
+        imageUrl,
+        onLand: () => {
+          addItem(product, quantity);
+          if (targetEl instanceof HTMLElement) bump(targetEl);
+        },
+      });
+    },
+    [flyToTarget, addItem, bump],
+  );
+
   const removeItem = useCallback((productId: number) => {
     setItems((prev) => prev.filter((i) => i.productId !== productId));
   }, []);
@@ -101,7 +140,17 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, removeItem, updateQty, clear, subtotal, count }}
+      value={{
+        items,
+        addItem,
+        removeItem,
+        updateQty,
+        clear,
+        subtotal,
+        count,
+        registerCartTarget,
+        addItemWithFly,
+      }}
     >
       {children}
     </CartContext.Provider>

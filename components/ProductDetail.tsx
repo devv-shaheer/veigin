@@ -11,7 +11,7 @@ function isRealUrl(url: string): boolean {
 
 export default function ProductDetail({ product }: { product: Product }) {
   const reduced = useReducedMotion();
-  const { addItem } = useCart();
+  const { addItemWithFly } = useCart();
   const [qty, setQty] = useState(1);
 
   const safeStock = Number.isFinite(product.stock) && product.stock > 0 ? product.stock : 0;
@@ -155,9 +155,9 @@ export default function ProductDetail({ product }: { product: Product }) {
             <motion.button
               type="button"
               disabled={!canBuy}
-              onClick={() => {
+              onClick={(e) => {
                 if (!canBuy) return;
-                addItem(product, qty);
+                addItemWithFly(product, { from: e.currentTarget, quantity: qty, imageUrl: product.media[0]?.url });
               }}
               whileHover={reduced ? undefined : { scale: 1.02 }}
               whileTap={reduced ? undefined : { scale: 0.98 }}
