@@ -7,8 +7,8 @@ import { useRouter } from "next/navigation";
 import { useCart } from "@/components/CartProvider";
 import type { Product, ProductMedia } from "@/lib/products";
 
-const HOVER_SCALE = 1.6;
-const MIN_SCALE = 1.2;
+const HOVER_SCALE = 1.05;
+const MIN_SCALE = 1.02;
 const HOVER_DELAY = 180;
 const PAD = { x: 16, top: 80, bottom: 16 };
 
