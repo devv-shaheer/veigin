@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/CartProvider";
 import type { Product, ProductMedia } from "@/lib/products";
 
-const HOVER_SCALE = 1.4;
+const HOVER_SCALE = 1.1;
 const MIN_SCALE = 1.3;
 const HOVER_DELAY = 180;
 const PAD = { x: 16, top: 80, bottom: 16 };
@@ -136,6 +136,11 @@ export default function ProductCard({ product, index: _index }: { product: Produ
     };
   }, [isOpen, measure, scheduleMeasure]);
 
+  // Smooth border radius transition on open/close via xform scale change
+  const borderRadius = useMemo(() => {
+    return isOpen ? "20px" : "8px";
+  }, [isOpen]);
+
   const clearTimer = useCallback(() => {
     if (timerRef.current != null) {
       clearTimeout(timerRef.current);
@@ -244,7 +249,10 @@ export default function ProductCard({ product, index: _index }: { product: Produ
 
       <motion.div
         className={`absolute inset-0 border bg-panel ${isOpen ? "border-accent" : "border-border"}`}
-        style={{ transformOrigin: "center center" }}
+        style={{
+          transformOrigin: "center center",
+          borderRadius,
+        }}
         animate={{ scale: xform.scale, x: xform.x, y: xform.y }}
         transition={reduced ? { duration: 0 } : { type: "spring", ...SPRING }}
       >
