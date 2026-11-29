@@ -18,7 +18,7 @@ export default function CategorySections({ products }: Props) {
   }
 
   return (
-    <div className="space-y-20">
+    <div className="mt-12 space-y-20">
       {Array.from(groups.values()).map(({ name, slug, items }) => (
         <section
           key={slug}
