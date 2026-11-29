@@ -138,7 +138,7 @@ export default function ProductCard({ product, index: _index }: { product: Produ
 
   // Smooth border radius transition on open/close via xform scale change
   const borderRadius = useMemo(() => {
-    return isOpen ? "20px" : "8px";
+    return isOpen ? "20px" : "0px";
   }, [isOpen]);
 
   const clearTimer = useCallback(() => {
@@ -245,7 +245,7 @@ export default function ProductCard({ product, index: _index }: { product: Produ
       onClick={handleClick}
     >
       {/* Unmoving slot: reserves layout space and is the measuring source. */}
-      <div ref={slotRef} style={{ aspectRatio: "3 / 4" }} aria-hidden="true" />
+      <div ref={slotRef} style={{ aspectRatio: "1 / 1" }} aria-hidden="true" />
 
       <motion.div
         className={`absolute inset-0 border bg-panel ${isOpen ? "border-accent" : "border-border"}`}
