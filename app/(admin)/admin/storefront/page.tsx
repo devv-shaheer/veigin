@@ -351,9 +351,9 @@ export default async function AdminStorefrontPage({ searchParams }: { searchPara
                         defaultChecked={isFeatured}
                         className="admin-shell__checkbox"
                       />
-                      {firstImageUrl(product.media) && (
+                      {imageUrl && (
                         <img
-                          src={firstImageUrl(product.media)!}
+                          src={imageUrl}
                           alt=""
                           className="w-12 h-12 object-cover rounded"
                           style={{ backgroundColor: "var(--admin-bg)" }}
