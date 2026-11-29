@@ -86,6 +86,18 @@
   }
 }
 
+/* Spotlight product card */
+.product-card {
+  transition: filter 300ms ease, opacity 300ms ease;
+}
+.product-card[data-open="true"] {
+  z-index: 30;
+}
+body:has(.product-card[data-open="true"]) .product-card:not([data-open="true"]) {
+  filter: blur(3px);
+  opacity: 0.55;
+}
+
 /* Fixed film-grain texture - static decoration only */
 .grain-overlay {
   pointer-events: none;
