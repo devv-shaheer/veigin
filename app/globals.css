@@ -73,6 +73,10 @@
     outline-offset: 2px;
   }
 
+  html.sword-transitioning {
+    overflow-x: hidden;
+  }
+
   /* Reduced motion support */
   @media (prefers-reduced-motion: reduce) {
     *,

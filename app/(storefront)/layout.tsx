@@ -5,6 +5,7 @@ import PromoBar, { PromoBarFallback } from "@/components/PromoBar";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { CartProvider } from "@/components/CartProvider";
+import { SwordTransitionProvider } from "@/components/SwordTransition";
 
 export default function StorefrontLayout({
   children,
@@ -13,16 +14,18 @@ export default function StorefrontLayout({
 }) {
   return (
     <CartProvider>
-      <GrainOverlay />
-      <BackgroundLights />
-      <div className="relative z-10 flex min-h-screen flex-col">
-        <Suspense fallback={<PromoBarFallback />}>
-          <PromoBar />
-        </Suspense>
-        <Header />
-        <div className="flex-1">{children}</div>
-        <Footer />
-      </div>
+      <SwordTransitionProvider>
+        <GrainOverlay />
+        <BackgroundLights />
+        <div className="relative z-10 flex min-h-screen flex-col">
+          <Suspense fallback={<PromoBarFallback />}>
+            <PromoBar />
+          </Suspense>
+          <Header />
+          <div className="flex-1">{children}</div>
+          <Footer />
+        </div>
+      </SwordTransitionProvider>
     </CartProvider>
   );
 }
