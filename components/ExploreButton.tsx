@@ -68,11 +68,11 @@ export default function ExploreButton() {
       <Link
         href="/products"
         onClick={handleClick}
-        className="inline-flex items-center rounded-2xl border border-foreground px-6 py-3 font-price text-sm uppercase tracking-[0.14em] text-foreground transition-colors hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background"
+        className="group inline-flex items-center rounded-sm border border-foreground px-6 py-3 font-price text-sm uppercase tracking-[0.14em] text-foreground transition-[background-color,color,transform] duration-150 ease-out hover:-translate-y-0.5 hover:bg-foreground hover:text-background focus-visible:bg-foreground focus-visible:text-background active:translate-y-0"
       >
         Explore the collection
         <svg
-          className="size-4 shrink-0 ml-3"
+          className="ml-3 size-4 shrink-0 transition-transform duration-150 ease-out group-hover:translate-x-1"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
