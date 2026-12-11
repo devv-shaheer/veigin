@@ -1,13 +1,29 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/CartProvider";
 
 export default function CheckoutPage() {
   const { items, subtotal, clear } = useCart();
   const router = useRouter();
-  const deliveryFee = 200;
+  const [deliveryFee, setDeliveryFee] = useState(200);
+  const [discountPercent, setDiscountPercent] = useState(10);
+  const [discountThreshold, setDiscountThreshold] = useState(5000);
+  const autoDiscount = subtotal >= discountThreshold ? Math.floor(subtotal * discountPercent / 100) : 0;
+  const chargedDelivery = subtotal >= discountThreshold ? 0 : deliveryFee;
+  const total = Math.max(0, subtotal - autoDiscount + chargedDelivery);
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/store-settings").then((response) => response.json()).then((settings) => {
+      if (!active) return;
+      if (Number.isFinite(settings.deliveryFee)) setDeliveryFee(settings.deliveryFee);
+      if (Number.isFinite(settings.discountPercent)) setDiscountPercent(settings.discountPercent);
+      if (Number.isFinite(settings.discountThreshold)) setDiscountThreshold(settings.discountThreshold);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   const [form, setForm] = useState({
     customerName: "",
@@ -50,7 +66,7 @@ export default function CheckoutPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Order failed");
       clear();
-      router.push(`/checkout/success?order=${data.orderId}`);
+      router.push(`/checkout/success?order=${encodeURIComponent(data.orderNumber)}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Order failed");
     } finally {
@@ -173,13 +189,20 @@ export default function CheckoutPage() {
               <span>Subtotal</span>
               <span className="font-price">PKR {subtotal.toLocaleString("en-PK")}</span>
             </div>
+            {autoDiscount > 0 && (
+              <div className="flex justify-between text-bone">
+                <span>Automatic discount ({discountPercent}%)</span>
+                <span className="font-price text-crimson-bright">−PKR {autoDiscount.toLocaleString("en-PK")}</span>
+              </div>
+            )}
             <div className="flex justify-between text-bone">
               <span>Delivery (2-5 working days)</span>
-              <span className="font-price">PKR {deliveryFee.toLocaleString("en-PK")}</span>
+              <span className="font-price">{chargedDelivery === 0 ? "FREE" : `PKR ${chargedDelivery.toLocaleString("en-PK")}`}</span>
             </div>
+            <p className="text-[10px] text-silver">Automatic discount applies to orders of PKR {discountThreshold.toLocaleString("en-PK")} or more.</p>
             <div className="flex justify-between border-t border-silver/15 pt-2 font-price text-base text-crimson-bright">
               <span>Total</span>
-              <span>PKR {(subtotal + deliveryFee).toLocaleString("en-PK")}</span>
+              <span>PKR {total.toLocaleString("en-PK")}</span>
             </div>
           </div>
         </aside>
