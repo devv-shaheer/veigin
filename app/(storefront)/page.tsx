@@ -8,15 +8,17 @@ async function HomeContent() {
   return (
     <main className="mx-auto w-full max-w-[1400px] px-4">
       <div className="relative min-h-[calc(100vh-4rem)] flex items-center">
-        <div className="grid gap-8 lg:grid-cols-[1fr_55%] lg:items-center lg:gap-12 w-full">
-          <div className="z-10">
-            <h1 className="font-heading text-[4rem] leading-[1] text-foreground sm:text-[5rem] lg:translate-x-4">
+        <div className="grid gap-8 lg:grid-cols-[1fr_55%] lg:items-start lg:gap-12 w-full">
+          <div className="z-10 lg:pt-[clamp(4rem,calc(50vh_-_10rem),18rem)] lg:pl-0 xl:pl-0 2xl:pl-0">
+            <h1 className="font-heading text-[4rem] leading-[1] text-foreground sm:text-[5rem] lg:text-[5.5rem] xl:text-[6.5rem] 2xl:text-[7rem]">
               WEAR <span className="font-heading text-accent">the dark.</span>
             </h1>
-            <p className="mt-4 font-display font-medium text-sm uppercase tracking-[0.2em] text-muted">
+            <p className="mt-4 font-display font-medium text-sm uppercase tracking-[0.2em] text-muted lg:text-base">
               PREMIUM GOTHIC JEWELLERY.
             </p>
-            <ExploreButton />
+            <div className="mt-6 lg:mt-8">
+              <ExploreButton />
+            </div>
             {products.length === 0 && (
               <p className="mt-6 font-display text-xs text-muted">
                 No products available yet.

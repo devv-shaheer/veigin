@@ -7,7 +7,7 @@ export default function CartPage() {
   return (
     <main className="mx-auto w-full max-w-[1400px] px-4 pb-20 pt-10 sm:px-6 lg:px-8">
       <div className="flex flex-wrap items-end justify-between gap-4 border-b border-border pb-6">
-        <div><p className="font-poppins text-[10px] uppercase tracking-[0.28em] text-muted">Your selection</p><h1 className="mt-2 font-display text-4xl font-light tracking-tight text-foreground sm:text-6xl">Shopping cart<span className="text-accent">.</span></h1></div>
+        <div><p className="font-poppins text-[10px] uppercase tracking-[0.28em] text-muted">Your selection</p><h1 className="mt-2 font-heading text-[3.25rem] leading-[1] text-foreground sm:text-[4.5rem]">Shopping cart<span className="text-accent">.</span></h1></div>
         <p className="font-poppins text-xs uppercase tracking-[0.16em] text-muted">{count} {count === 1 ? "item" : "items"}</p>
       </div>
       {items.length === 0 ? (
