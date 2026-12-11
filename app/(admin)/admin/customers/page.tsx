@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { LOGIN_PATH } from "@/lib/admin-paths";
 import { CustomersContent } from "./CustomersContent";
 
-export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Customer Directory · Admin Panel",
