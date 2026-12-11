@@ -244,7 +244,7 @@ export default function ProductCard({ product, index: _index }: { product: Produ
       e.preventDefault();
       e.stopPropagation();
       if (outOfStock) return;
-      addItemWithFly(product, { from: e.currentTarget, quantity: 1 });
+      addItemWithFly(product, { from: e.currentTarget, quantity: 1, imageUrl: imageSrc ?? undefined });
     },
     [outOfStock, product, addItemWithFly, imageSrc],
   );
@@ -402,7 +402,7 @@ export default function ProductCard({ product, index: _index }: { product: Produ
                 <h3
                   className="truncate"
                   style={{
-                    fontFamily: 'var(--font-poppins)',
+                    fontFamily: 'var(--font-heading)',
                     fontSize: "clamp(14px, 3.5cqw, 20px)",
                     fontWeight: 400,
                     color: "var(--color-ink)",

@@ -11,7 +11,6 @@ export type CartItem = {
   price: number;
   quantity: number;
   stock: number;
-  imageUrl?: string;
 };
 
 type CartContextValue = {
@@ -23,7 +22,7 @@ type CartContextValue = {
   subtotal: number;
   count: number;
   registerCartTarget: (ref: HTMLAnchorElement | null) => void;
-  addItemWithFly: (product: Product, opts: { from: HTMLElement; quantity?: number }) => void;
+  addItemWithFly: (product: Product, opts: { from: HTMLElement; quantity?: number; imageUrl?: string }) => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -82,7 +81,6 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           price: product.price,
           quantity: Math.min(maxQty, q),
           stock: safeStock,
-          imageUrl: product.media?.find((media) => media.type !== "video")?.url,
         },
       ];
     });
@@ -93,7 +91,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const addItemWithFly = useCallback(
-    (product: Product, { from, quantity }: { from: HTMLElement; quantity?: number }) => {
+    (product: Product, { from, quantity, imageUrl }: { from: HTMLElement; quantity?: number; imageUrl?: string }) => {
       const fromRect = from.getBoundingClientRect();
       const targetEl = cartTargetEl.current;
       if (!targetEl || prefersReducedMotion()) {
@@ -108,6 +106,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       flyToTarget({
         from: fromRect,
         to: toRect,
+        imageUrl,
         onLand: () => {
           addItem(product, quantity);
           if (targetEl instanceof HTMLElement) bump(targetEl);
