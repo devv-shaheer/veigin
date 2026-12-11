@@ -46,7 +46,12 @@ export default function AdminShell({
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
-  // Determine active nav item based on current pathname
+  // Resolve the header title and active navigation item from the current route.
+  const activeItem = NAV_ITEMS.find((item) =>
+    item.href === "/admin" ? pathname === item.href : pathname.startsWith(item.href),
+  );
+  const currentPageTitle = activeItem?.label ?? pageTitle;
+
   const getActiveHref = (href: string) => {
     if (href === "#") return false;
     if (href === "/admin") return pathname === "/admin";
@@ -146,7 +151,7 @@ export default function AdminShell({
             >
               <IconMenu className="size-6" aria-hidden="true" />
             </button>
-            <h1 className="admin-shell__header-title">{pageTitle}</h1>
+            <h1 className="admin-shell__header-title">{currentPageTitle}</h1>
           </div>
           <div className="admin-shell__header-user">
             <div className="admin-shell__user-info">
