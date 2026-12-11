@@ -6,7 +6,6 @@ import { LOGIN_PATH } from "@/lib/admin-paths";
 import { AdjustStockProvider } from "@/components/AdjustStockModal";
 import { InventoryContent } from "./InventoryContent";
 
-export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Inventory Management · Admin Panel",
