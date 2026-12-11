@@ -9,7 +9,7 @@ async function HomeContent() {
     <main className="mx-auto w-full max-w-[1400px] px-4">
       <div className="relative min-h-[calc(100vh-4rem)] flex items-center">
         <div className="grid gap-8 lg:grid-cols-[1fr_55%] lg:items-start lg:gap-12 w-full">
-          <div className="z-10 lg:pt-[clamp(5rem,18vh,11rem)] lg:pl-6 xl:pl-12 2xl:pl-16">
+          <div className="z-10 lg:pt-[clamp(4rem,calc(50vh_-_9.25rem),18rem)] lg:pl-4 xl:pl-6 2xl:pl-8">
             <h1 className="font-heading text-[4rem] leading-[1] text-foreground sm:text-[5rem] lg:text-[5.5rem] xl:text-[6.5rem] 2xl:text-[7rem]">
               WEAR <span className="font-heading text-accent">the dark.</span>
             </h1>
