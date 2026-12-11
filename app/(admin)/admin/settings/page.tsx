@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
-export const dynamic = "force-dynamic";
 export const metadata = {
   title: "Store Settings | VEIGIN Admin",
   robots: { index: false, follow: false },
