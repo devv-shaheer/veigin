@@ -7,7 +7,6 @@ import ProductFilters from "@/components/ProductFilters";
 import DeleteProductButton from "@/components/DeleteProductButton";
 import { LOGIN_PATH } from "@/lib/admin-paths";
 
-export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Product Management · Admin Panel",
