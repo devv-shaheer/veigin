@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isRealUrl } from "@/lib/media";
 import {
   motion,
   useReducedMotion,
@@ -119,7 +120,12 @@ function ScatterCard({
     scale,
   ]);
 
-  return (
+  const hasRealMainImage =
+    product.media?.[0] && (
+      /^https?:\/\//i.test(product.media[0].url) || product.media[0].url.startsWith("/")
+    ) && product.media[0].type !== "video";
+
+return (
     <motion.a
       href={`/products/${product.slug}`}
       suppressHydrationWarning
@@ -147,13 +153,24 @@ function ScatterCard({
         className="relative rounded-none border border-silver/30 bg-panel"
         style={{ aspectRatio: "3 / 4" }}
       >
-        <span
-          className="absolute right-0 top-0 z-10 block h-3 w-3 bg-accent"
-          aria-hidden="true"
-        />
-        <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] uppercase tracking-[0.3em] text-silver/50">
-          PHOTO
-        </span>
+        {hasRealMainImage ? (
+          <img
+            src={product.media![0].url}
+            alt={product.name}
+            className="absolute inset-0 object-cover"
+            style={{ width: "100%", height: "100%" }}
+          />
+        ) : (
+          <span
+            className="absolute right-0 top-0 z-10 block h-3 w-3 bg-accent"
+            aria-hidden="true"
+          />
+        )}
+        {!hasRealMainImage && (
+          <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] uppercase tracking-[0.3em] text-silver/50">
+            PHOTO
+          </span>
+        )}
       </motion.div>
 
       <motion.span

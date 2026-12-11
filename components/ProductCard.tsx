@@ -5,48 +5,44 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/CartProvider";
-import type { Product, ProductMedia } from "@/lib/products";
+import type { Product } from "@/lib/products";
+import { cardImage } from "@/lib/mock-media";
 
 const HOVER_SCALE = 0.9;
 const MIN_SCALE = 1.08;
-const HOVER_DELAY = 280;
+const HOVER_DELAY = 180;
 const PAD = { x: 12, top: 64, bottom: 12 };
 
 const SPRING = { stiffness: 260, damping: 30, mass: 0.8 };
+
+// ─── Constants for the cream poster card ───────────────────────────────────
+const WORD_COLOR = "var(--color-accent)";
+const WORD_CENTER_Y = 0.32;
+const WORD_FIT = 92;
+const CHAR_EM = 0.34;
+const LINE_HEIGHT = 0.86;
+const WORD_MAX_H = 0.5;
+
+const IMAGE_W = 0.68;
+const IMAGE_CENTER_Y = 0.66;
+
+const IMAGE_TILTS = [-14, 9, -7, 16, -21, 11, -4, 18];
+const WORD_TILTS = [8, -10, 12, -7, 6, -13, 9, -5];
+const TILT_ENABLED = true;
+
+const SHOW_DETAIL = false;
 
 function isRealUrl(url: string): boolean {
   return /^https?:\/\//i.test(url) || url.startsWith("/");
 }
 
-function MediaFrame({ media, name }: { media: ProductMedia[]; name: string }) {
-  const first = media[0];
-  if (first && isRealUrl(first.url)) {
-    if (first.type === "video") {
-      return (
-        <video
-          src={first.url}
-          muted
-          loop
-          playsInline
-          className="absolute inset-0 h-full w-full object-cover"
-          aria-label={first.alt ?? name}
-        />
-      );
-    }
-    return (
-      <img
-        src={first.url}
-        alt={first.alt ?? name}
-        className="absolute inset-0 h-full w-full object-cover"
-        loading="lazy"
-      />
-    );
-  }
-  return (
-    <span className="absolute inset-0 flex items-center justify-center font-mono text-[10px] uppercase tracking-[0.3em] text-silver/50">
-      PHOTO
-    </span>
-  );
+function cleanName(name: string): string {
+  return name.replace(/^\s*sample\s*[-:]\s*/i, "").trim();
+}
+
+function splitWords(name: string): string[] {
+  const words = name.toUpperCase().split(/\s+/);
+  return words.slice(0, 2);
 }
 
 export default function ProductCard({ product, index: _index }: { product: Product; index?: number }) {
@@ -61,10 +57,49 @@ export default function ProductCard({ product, index: _index }: { product: Produ
 
   const [isOpen, setIsOpen] = useState(false);
   const [xform, setXform] = useState({ scale: 1, x: 0, y: 0 });
+  const [imgError, setImgError] = useState(false);
 
   const outOfStock = !Number.isFinite(product.stock) || product.stock <= 0;
 
-  // Detect touch hardware on first contact so hover logic stays off there.
+  // Image source (real or mock)
+  const imageSrc = useMemo(() => {
+    const first = product.media?.[0];
+    if (!first) return null;
+    // Use isRealUrl from lib/media.ts
+    const isReal = /^https?:\/\//i.test(first.url) || first.url.startsWith("/");
+    if (isReal && first.type !== "video") return first.url;
+    return null;
+  }, [product]);
+  const hasImage = Boolean(imageSrc) && !imgError;
+
+  // Clean name and word lines for the background word
+  const cleanProductName = useMemo(() => cleanName(product.name), [product.name]);
+  const wordLines = useMemo(() => splitWords(cleanProductName), [cleanProductName]);
+  const longestLineLength = useMemo(
+    () => Math.max(...wordLines.map((w) => w.length), 1),
+    [wordLines]
+  );
+
+  // Font size calculation in cqw
+  const wordFontSize = useMemo(() => {
+    const lines = wordLines.length;
+    const byWidth = WORD_FIT / (longestLineLength * CHAR_EM);
+    const byHeight = (WORD_MAX_H * 133.33) / (lines * LINE_HEIGHT);
+    return Math.min(byWidth, byHeight);
+  }, [wordLines.length, longestLineLength]);
+
+  // Tilts
+  const imageTilt = useMemo(() => {
+    if (!TILT_ENABLED) return 0;
+    return IMAGE_TILTS[product.id % IMAGE_TILTS.length];
+  }, [product.id]);
+
+  const wordTilt = useMemo(() => {
+    if (!TILT_ENABLED) return 0;
+    return WORD_TILTS[product.id % WORD_TILTS.length];
+  }, [product.id]);
+
+  // Detect touch hardware
   useEffect(() => {
     const markTouch = () => {
       isTouch.current = true;
@@ -92,11 +127,9 @@ export default function ProductCard({ product, index: _index }: { product: Produ
     const scaledWidth = cardWidth * scale;
     const scaledHeight = cardHeight * scale;
 
-    // Top-left of the scaled card if it were centred on the slot.
     let left = rect.left + cardWidth / 2 - scaledWidth / 2;
     let top = rect.top + cardHeight / 2 - scaledHeight / 2;
 
-    // Nudge back inside the padded viewport bounds.
     const minLeft = PAD.x;
     const maxLeft = vw - PAD.x - scaledWidth;
     const minTop = PAD.top;
@@ -107,7 +140,6 @@ export default function ProductCard({ product, index: _index }: { product: Produ
     if (top < minTop) top = minTop;
     if (top > maxTop) top = maxTop;
 
-    // motion transform is relative to the slot, with origin at centre.
     setXform({
       scale,
       x: left - rect.left,
@@ -120,10 +152,8 @@ export default function ProductCard({ product, index: _index }: { product: Produ
     rafRef.current = requestAnimationFrame(measure);
   }, [measure]);
 
-  // Re-measure while open, and on scroll/resize.
   useEffect(() => {
     if (!isOpen) {
-      setXform({ scale: 1, x: 0, y: 0 });
       return;
     }
     measure();
@@ -133,10 +163,10 @@ export default function ProductCard({ product, index: _index }: { product: Produ
       window.removeEventListener("scroll", scheduleMeasure);
       window.removeEventListener("resize", scheduleMeasure);
       if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
+      setXform({ scale: 1, x: 0, y: 0 });
     };
   }, [isOpen, measure, scheduleMeasure]);
 
-  // Smooth border radius transition on open/close via xform scale change
   const borderRadius = useMemo(() => {
     return isOpen ? "20px" : "0px";
   }, [isOpen]);
@@ -184,7 +214,6 @@ export default function ProductCard({ product, index: _index }: { product: Produ
     [close],
   );
 
-  // Touch: first tap opens, a tap on the open card's link follows it.
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLElement>) => {
       if (!isTouch.current) return;
@@ -192,7 +221,7 @@ export default function ProductCard({ product, index: _index }: { product: Produ
         e.preventDefault();
         return;
       }
-      if (isOpen) return; // let the link / buttons work
+      if (isOpen) return;
       e.preventDefault();
       e.stopPropagation();
       openNow();
@@ -200,7 +229,6 @@ export default function ProductCard({ product, index: _index }: { product: Produ
     [isOpen, outOfStock, openNow],
   );
 
-  // Touch: tapping outside an open card closes it.
   useEffect(() => {
     if (!isOpen) return;
     const onDocClick = (e: MouseEvent) => {
@@ -216,11 +244,9 @@ export default function ProductCard({ product, index: _index }: { product: Produ
       e.preventDefault();
       e.stopPropagation();
       if (outOfStock) return;
-      const first = product.media[0];
-      const imageUrl = first && isRealUrl(first.url) && first.type !== "video" ? first.url : undefined;
-      addItemWithFly(product, { from: e.currentTarget, quantity: 1, imageUrl });
+      addItemWithFly(product, { from: e.currentTarget, quantity: 1, imageUrl: imageSrc ?? undefined });
     },
-    [outOfStock, product, addItemWithFly],
+    [outOfStock, product, addItemWithFly, imageSrc],
   );
 
   const handleBuyNow = useCallback(
@@ -234,6 +260,9 @@ export default function ProductCard({ product, index: _index }: { product: Produ
     [outOfStock, product, addItem, router],
   );
 
+  // Price display helper
+  const formatPrice = (price: number) => `PKR ${price.toLocaleString("en-PK")}`;
+
   return (
     <article
       className="product-card relative"
@@ -245,13 +274,15 @@ export default function ProductCard({ product, index: _index }: { product: Produ
       onClick={handleClick}
     >
       {/* Unmoving slot: reserves layout space and is the measuring source. */}
-      <div ref={slotRef} style={{ aspectRatio: "1 / 1" }} aria-hidden="true" />
+      <div ref={slotRef} style={{ aspectRatio: "3 / 4" }} aria-hidden="true" />
 
       <motion.div
-        className={`absolute inset-0 border bg-panel ${isOpen ? "border-accent" : "border-border"}`}
+        className={`absolute inset-0 border bg-card-bg ${isOpen ? "border-card-accent" : "border-transparent"}`}
         style={{
           transformOrigin: "center center",
           borderRadius,
+          containerType: "inline-size",
+          overflow: "hidden",
         }}
         animate={{ scale: xform.scale, x: xform.x, y: xform.y }}
         transition={reduced ? { duration: 0 } : { type: "spring", ...SPRING }}
@@ -261,29 +292,127 @@ export default function ProductCard({ product, index: _index }: { product: Produ
           className="absolute inset-0 block focus:outline-none"
           aria-label={product.name}
         >
-          <MediaFrame media={product.media} name={product.name} />
+          {/* Crimson corner tab */}
           <span
-            className="pointer-events-none absolute right-0 top-0 z-10 block h-3 w-3 bg-accent"
+            className="pointer-events-none absolute right-0 top-0 z-20 block h-[14px] w-[14px] bg-accent"
             aria-hidden="true"
           />
+
+          {/* Background word (product name as graphic) */}
+          <div
+            className="absolute left-1/2 -translate-x-1/2 pointer-events-none select-none"
+            style={{
+              top: `${WORD_CENTER_Y * 100}%`,
+              transform: `translate(-50%, -50%) rotate(${wordTilt}deg)`,
+              fontSize: `${wordFontSize}cqw`,
+              lineHeight: LINE_HEIGHT,
+              fontFamily: 'var(--font-heading)',
+              color: WORD_COLOR,
+              letterSpacing: 0,
+              textAlign: "center",
+              whiteSpace: "nowrap",
+            }}
+            aria-hidden="true"
+          >
+            {wordLines.map((line, i) => (
+              <div key={i} style={{ display: "block" }}>
+                {line}
+              </div>
+            ))}
+          </div>
+
+          {/* Product image overlapping the word */}
+          {hasImage && (
+            <img
+              // eslint-disable-next-line jsx-a11y/alt-text
+              alt=""
+              src={imageSrc!}
+              draggable={false}
+              loading="lazy"
+              onError={() => setImgError(true)}
+              style={{
+                position: "absolute",
+                left: "50%",
+                top: `${IMAGE_CENTER_Y * 100}%`,
+                transform: `translate(-50%, -50%) rotate(${imageTilt}deg)`,
+                width: `${IMAGE_W * 100}%`,
+                height: "auto",
+                maxWidth: "100%",
+                maxHeight: "100%",
+                objectFit: "contain",
+                zIndex: 10,
+                pointerEvents: "none",
+              }}
+            />
+          )}
+
+          {/* Bottom info row */}
+          <div
+            className="absolute bottom-0 left-0 right-0 z-20 flex items-center justify-between gap-2 p-3 transition-opacity duration-200"
+            style={{
+              opacity: isOpen ? 0 : 1,
+              color: "var(--color-ink)",
+            }}
+          >
+            <div className="flex flex-col min-w-0">
+              <span
+                className="font-poppins text-[9px] uppercase tracking-[0.2em] truncate"
+                style={{ color: "rgba(21,19,18,0.6)" }}
+              >
+                {product.categoryName ?? "Uncategorised"}
+              </span>
+              {SHOW_DETAIL && product.material && (
+                <span
+                  className="font-poppins text-[9px] uppercase tracking-[0.2em] truncate"
+                  style={{ color: "rgba(21,19,18,0.6)" }}
+                >
+                  {product.material}
+                </span>
+              )}
+            </div>
+            <div className="flex items-baseline gap-2 shrink-0" style={{ fontFamily: "var(--font-anton)" }}>
+              {product.compareAtPrice != null && product.compareAtPrice > product.price && (
+                <span className="text-[12px] line-through" style={{ color: "rgba(21,19,18,0.4)" }}>
+                  {formatPrice(product.compareAtPrice)}
+                </span>
+              )}
+              <span className="text-[12px]" style={{ color: "var(--color-accent)" }}>
+                {formatPrice(product.price)}
+              </span>
+            </div>
+          </div>
         </Link>
 
+        {/* Action panel */}
         <AnimatePresence>
           {isOpen && (
             <motion.div
               key="panel"
-              className="absolute bottom-0 left-0 right-0 z-20 border-t border-border bg-background/90 p-2"
+              className="absolute bottom-0 left-0 right-0 z-30 border-t p-2"
+              style={{
+                backgroundColor: "var(--color-cream)",
+                borderColor: "rgba(21,19,18,0.15)",
+              }}
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 8 }}
               transition={reduced ? { duration: 0 } : { duration: 0.18, ease: "easeOut" }}
             >
               <div className="mb-2 flex items-baseline justify-between gap-2">
-                <h3 className="truncate font-name-face text-sm font-medium text-foreground">
-                  {product.name}
+                <h3
+                  className="truncate"
+                  style={{
+                    fontFamily: 'var(--font-heading)',
+                    fontSize: "clamp(14px, 3.5cqw, 20px)",
+                    fontWeight: 400,
+                    color: "var(--color-ink)",
+                    lineHeight: 1.1,
+                  }}
+                >
+                  {cleanProductName}
                 </h3>
-                <span className="shrink-0 font-price text-sm text-accent">
-                  PKR {product.price.toLocaleString("en-PK")}
+                <span className="shrink-0" style={{ fontFamily: "var(--font-anton)", color: "var(--color-accent)", fontSize: "clamp(12px, 3cqw, 16px)" }}>
+                  {formatPrice(product.price)}
                 </span>
               </div>
               <div className="flex gap-2">
@@ -291,11 +420,29 @@ export default function ProductCard({ product, index: _index }: { product: Produ
                   type="button"
                   onClick={handleAddToCart}
                   disabled={outOfStock}
-                  className={`flex-1 border px-2 py-1.5 font-price text-[9px] uppercase tracking-[0.14em] transition-colors ${
-                    outOfStock
-                      ? "cursor-not-allowed border-foreground/40 text-foreground/40 opacity-40"
-                      : "border-foreground text-foreground hover:bg-foreground hover:text-background"
-                  }`}
+                  className="flex-1 border px-2 py-1.5 transition-colors"
+                  style={{
+                    fontFamily: "var(--font-anton)",
+                    fontSize: "9px",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.14em",
+                    borderColor: outOfStock ? "rgba(21,19,18,0.4)" : "var(--color-ink)",
+                    color: outOfStock ? "rgba(21,19,18,0.4)" : "var(--color-ink)",
+                    backgroundColor: "transparent",
+                    opacity: outOfStock ? 0.4 : 1,
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!outOfStock) {
+                      e.currentTarget.style.backgroundColor = "var(--color-ink)";
+                      e.currentTarget.style.color = "var(--color-cream)";
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!outOfStock) {
+                      e.currentTarget.style.backgroundColor = "transparent";
+                      e.currentTarget.style.color = "var(--color-ink)";
+                    }
+                  }}
                 >
                   {outOfStock ? "Sold out" : "Add to cart"}
                 </button>
@@ -303,11 +450,29 @@ export default function ProductCard({ product, index: _index }: { product: Produ
                   type="button"
                   onClick={handleBuyNow}
                   disabled={outOfStock}
-                  className={`flex-1 px-2 py-1.5 font-price text-[9px] uppercase tracking-[0.14em] text-white transition-colors ${
-                    outOfStock
-                      ? "cursor-not-allowed bg-accent opacity-40"
-                      : "bg-accent hover:opacity-90"
-                  }`}
+                  className="flex-1 px-2 py-1.5 transition-colors"
+                  style={{
+                    fontFamily: "var(--font-anton)",
+                    fontSize: "9px",
+                    textTransform: "uppercase",
+                    letterSpacing: "0.14em",
+                    color: "var(--color-cream)",
+                    backgroundColor: outOfStock ? "rgba(223,25,63,0.4)" : "var(--color-accent)",
+                    borderColor: outOfStock ? "rgba(223,25,63,0.4)" : "var(--color-accent)",
+                    opacity: outOfStock ? 0.4 : 1,
+                  }}
+                  onMouseEnter={(e) => {
+                    if (!outOfStock) {
+                      e.currentTarget.style.backgroundColor = "rgba(223,25,63,0.85)";
+                      e.currentTarget.style.borderColor = "rgba(223,25,63,0.85)";
+                    }
+                  }}
+                  onMouseLeave={(e) => {
+                    if (!outOfStock) {
+                      e.currentTarget.style.backgroundColor = "var(--color-accent)";
+                      e.currentTarget.style.borderColor = "var(--color-accent)";
+                    }
+                  }}
                 >
                   Cop now!
                 </button>
@@ -316,35 +481,6 @@ export default function ProductCard({ product, index: _index }: { product: Produ
           )}
         </AnimatePresence>
       </motion.div>
-
-      {/* Resting label, dimmed while the card is open. */}
-      <Link
-        href={`/products/${product.slug}`}
-        tabIndex={-1}
-        aria-hidden={isOpen}
-        className={`mt-3 block transition-opacity duration-300 ${
-          isOpen ? "pointer-events-none opacity-0" : "opacity-100"
-        }`}
-      >
-        <h3 className="font-display font-medium text-lg leading-tight text-foreground">
-          {product.name}
-        </h3>
-        <div className="mt-1 flex items-baseline justify-between gap-2">
-          <span className="font-price text-lg text-accent">
-            PKR {product.price.toLocaleString("en-PK")}
-          </span>
-          {product.compareAtPrice != null && product.compareAtPrice > product.price && (
-            <span className="font-display text-xs text-muted line-through">
-              PKR {product.compareAtPrice.toLocaleString("en-PK")}
-            </span>
-          )}
-        </div>
-        <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-muted">
-          {product.categoryName ?? "Uncategorised"}
-          {product.material ? ` · ${product.material}` : ""}
-          {product.lengthLabel ? ` · ${product.lengthLabel}` : ""}
-        </p>
-      </Link>
     </article>
   );
 }

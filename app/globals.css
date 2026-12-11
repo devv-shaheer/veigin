@@ -17,6 +17,10 @@
   --color-accent: #df193f;
   --color-border: rgba(232, 228, 220, 0.16);
 
+  /* Cream poster card tokens */
+  --color-cream: #ECE3D2;
+  --color-ink: #151312;
+
   /* Legacy aliases for gradual migration */
   --page: var(--color-background);
   --panel: var(--color-surface);
@@ -46,6 +50,23 @@
   --color-muted: var(--color-muted);
   --color-accent: var(--color-accent);
   --color-border: var(--color-border);
+  --color-cream: var(--color-cream);
+  --color-ink: var(--color-ink);
+
+  /* Cream poster card */
+  --color-card-bg: var(--color-cream);
+  --color-card-border: var(--color-ink);
+  --color-card-text: var(--color-ink);
+  --color-card-muted: rgba(21, 19, 18, 0.6);
+  --color-card-accent: var(--color-accent);
+
+  /* Typography */
+  --font-display: var(--font-poppins);      /* Nav, subheadings, buttons */
+  --font-name-face: var(--font-poppins);    /* Product names, UI labels */
+  --font-price: var(--font-anton);          /* Prices, buttons */
+  --font-mono: var(--font-poppins);         /* Metadata, specs */
+  --font-poppins: var(--font-poppins);      /* Body text */
+  --font-heading: "Shadow of Xizor", sans-serif; /* Hero heading only */
 
   /* Typography */
   --font-display: var(--font-poppins);      /* Nav, subheadings, buttons */

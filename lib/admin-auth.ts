@@ -1,5 +1,4 @@
 "use server";
-import "server-only";
 import { cookies } from "next/headers";
 import { query } from "./db";
 import { createHash } from "crypto";

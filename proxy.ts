@@ -5,7 +5,7 @@ import { verifySession } from "./lib/admin-auth";
 
 // The matcher runs the proxy on /admin paths only
 export const config = {
-  matcher: ["/admin/:path*", "/vg-7x2k"],
+  matcher: ["/admin/:path*", "/arsadmin"],
 };
 
 export async function proxy(request: NextRequest) {

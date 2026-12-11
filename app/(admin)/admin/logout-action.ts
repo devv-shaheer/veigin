@@ -6,10 +6,10 @@ import { redirect } from "next/navigation";
 export async function logoutAction() {
   const session = await verifySession();
   if (!session) {
-    redirect("/vg-7x2k");
+    redirect("/arsadmin");
     return;
   }
 
   await destroySession();
-  redirect("/vg-7x2k");
+  redirect("/arsadmin");
 }

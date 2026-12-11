@@ -1,5 +1,7 @@
 // Homepage scatter-field geometry.
 //
+import type { ProductMedia } from "@/lib/products";
+
 // Pure, deterministic helpers shared by the server page, the client entrance
 // animation (components/ScatterField.tsx) and the geometry check
 // (scripts/test-scatter.js, which mirrors this math).
@@ -35,6 +37,7 @@ export type HomeProduct = {
   homeX: number; // percent of field width, 0-100
   homeY: number; // percent of field height, 0-100
   homeRot: number; // degrees
+  media: ProductMedia[];
 };
 
 export type Displaced = {

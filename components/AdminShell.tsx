@@ -29,8 +29,6 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/admin/inventory", label: "Inventory", icon: IconBag },
   { href: "/admin/orders", label: "Orders", icon: IconUser },
   { href: "/admin/customers", label: "Customers", icon: IconUser },
-  { href: "/admin/discounts", label: "Discounts", icon: IconSearch },
-  { href: "/admin/storefront", label: "Storefront", icon: IconSearch },
   { href: "/admin/settings", label: "Settings", icon: IconMenu },
 ];
 

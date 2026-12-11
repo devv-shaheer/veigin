@@ -165,13 +165,7 @@ export default async function AdminPage() {
             >
               View Customers
             </Link>
-            <Link
-              href="/admin/discounts"
-              className="admin-shell__btn admin-shell__btn--ghost"
-            >
-              Discount Codes
-            </Link>
-          </div>
+                      </div>
         </div>
       </section>
 

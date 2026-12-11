@@ -101,6 +101,30 @@ function toBool(v: number | boolean): boolean {
   return v === true || v === 1;
 }
 
+function mapProduct(r: ProductListRow): Product {
+  return {
+    id: Number(r.id),
+    name: r.name,
+    slug: r.slug,
+    description: r.description,
+    price: Number(r.price),
+    compareAtPrice: r.compare_at_price == null ? null : Number(r.compare_at_price),
+    categoryId: r.category_id == null ? null : Number(r.category_id),
+    categoryName: r.category_name,
+    categorySlug: r.category_slug,
+    dropId: r.drop_id == null ? null : Number(r.drop_id),
+    stock: Number(r.stock),
+    availability: r.availability,
+    material: r.material,
+    lengthLabel: r.length_label,
+    buildDetails: r.build_details,
+    media: parseMedia(r.media),
+    isBestSeller: toBool(r.is_best_seller),
+    isNewDrop: toBool(r.is_new_drop),
+    isExclusive: toBool(r.is_exclusive),
+  };
+}
+
 export async function getAllProducts(filters: ProductFilters = {}): Promise<Product[]> {
   await connection();
 
@@ -112,7 +136,7 @@ export async function getAllProducts(filters: ProductFilters = {}): Promise<Prod
       "p.drop_id, p.stock, p.availability, p.material, p.length_label, " +
       "p.build_details, p.media, p.is_best_seller, p.is_new_drop, p.is_exclusive " +
       "FROM products p LEFT JOIN categories c ON c.id = p.category_id " +
-      "WHERE p.availability = 'available'";
+      "WHERE p.availability <> 'archived'";
 
     if (filters.categorySlug) {
       sql += " AND c.slug = ?";
@@ -133,29 +157,7 @@ export async function getAllProducts(filters: ProductFilters = {}): Promise<Prod
     sql += " ORDER BY (c.sort_order IS NULL), c.sort_order, p.id";
 
     const rows = await query<ProductListRow>(sql, params);
-
-    return rows.map((r) => ({
-      id: Number(r.id),
-      name: r.name,
-      slug: r.slug,
-      description: r.description,
-      price: Number(r.price),
-      compareAtPrice:
-        r.compare_at_price == null ? null : Number(r.compare_at_price),
-      categoryId: r.category_id == null ? null : Number(r.category_id),
-      categoryName: r.category_name,
-      categorySlug: r.category_slug,
-      dropId: r.drop_id == null ? null : Number(r.drop_id),
-      stock: Number(r.stock),
-      availability: r.availability,
-      material: r.material,
-      lengthLabel: r.length_label,
-      buildDetails: r.build_details,
-      media: parseMedia(r.media),
-      isBestSeller: toBool(r.is_best_seller),
-      isNewDrop: toBool(r.is_new_drop),
-      isExclusive: toBool(r.is_exclusive),
-    }));
+    return rows.map(mapProduct);
   } catch {
     return [];
   }
@@ -175,29 +177,7 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
       [slug],
     );
     if (rows.length === 0) return null;
-    const r = rows[0];
-    return {
-      id: Number(r.id),
-      name: r.name,
-      slug: r.slug,
-      description: r.description,
-      price: Number(r.price),
-      compareAtPrice:
-        r.compare_at_price == null ? null : Number(r.compare_at_price),
-      categoryId: r.category_id == null ? null : Number(r.category_id),
-      categoryName: r.category_name,
-      categorySlug: r.category_slug,
-      dropId: r.drop_id == null ? null : Number(r.drop_id),
-      stock: Number(r.stock),
-      availability: r.availability,
-      material: r.material,
-      lengthLabel: r.length_label,
-      buildDetails: r.build_details,
-      media: parseMedia(r.media),
-      isBestSeller: toBool(r.is_best_seller),
-      isNewDrop: toBool(r.is_new_drop),
-      isExclusive: toBool(r.is_exclusive),
-    };
+    return mapProduct(rows[0]);
   } catch {
     return null;
   }
@@ -221,41 +201,21 @@ export async function searchProducts(q: string): Promise<Product[]> {
       [term, term, term, term, term],
     );
 
-    return rows.map((r) => ({
-      id: Number(r.id),
-      name: r.name,
-      slug: r.slug,
-      description: r.description,
-      price: Number(r.price),
-      compareAtPrice:
-        r.compare_at_price == null ? null : Number(r.compare_at_price),
-      categoryId: r.category_id == null ? null : Number(r.category_id),
-      categoryName: r.category_name,
-      categorySlug: r.category_slug,
-      dropId: r.drop_id == null ? null : Number(r.drop_id),
-      stock: Number(r.stock),
-      availability: r.availability,
-      material: r.material,
-      lengthLabel: r.length_label,
-      buildDetails: r.build_details,
-      media: parseMedia(r.media),
-      isBestSeller: toBool(r.is_best_seller),
-      isNewDrop: toBool(r.is_new_drop),
-      isExclusive: toBool(r.is_exclusive),
-    }));
+    return rows.map(mapProduct);
   } catch {
     return [];
   }
 }
 
 // Products flagged for the homepage scatter field, in a stable id order.
-export async function getHomeProducts(): Promise<HomeProduct[]> {
+export async function getHomeProducts(): Promise<HomeProductWithMedia[]> {
   await connection();
 
   try {
-    const rows = await query<ProductRow>(
-      "SELECT id, name, slug, price, home_x, home_y, home_rot " +
-        "FROM products WHERE show_on_home = 1 ORDER BY id",
+    const rows = await query<ProductRow & { media: string }>(
+      "SELECT p.id, p.name, p.slug, p.price, p.home_x, p.home_y, p.home_rot, p.media " +
+        "FROM products p LEFT JOIN categories c ON c.id = p.category_id " +
+        "WHERE p.show_on_home = 1 AND p.availability <> 'archived' ORDER BY p.id",
     );
 
     return rows.map((r) => ({
@@ -266,8 +226,13 @@ export async function getHomeProducts(): Promise<HomeProduct[]> {
       homeX: Number(r.home_x),
       homeY: Number(r.home_y),
       homeRot: Number(r.home_rot),
+      media: parseMedia(r.media),
     }));
   } catch {
     return [];
   }
 }
+
+export type HomeProductWithMedia = HomeProduct & {
+  media: ProductMedia[];
+};
