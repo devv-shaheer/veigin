@@ -74,7 +74,7 @@ export default function ProductDetail({ product }: { product: Product }) {
 
         {/* Info */}
         <div>
-          <h1 className="font-display font-light text-5xl leading-tight text-foreground sm:text-6xl">
+          <h1 className="font-poppins text-4xl font-medium leading-[1.08] tracking-[-0.045em] text-foreground sm:text-5xl lg:text-6xl">
             {product.name}
           </h1>
 
@@ -157,7 +157,7 @@ export default function ProductDetail({ product }: { product: Product }) {
               disabled={!canBuy}
               onClick={(e) => {
                 if (!canBuy) return;
-                addItemWithFly(product, { from: e.currentTarget, quantity: qty, imageUrl: product.media[0]?.url });
+                addItemWithFly(product, { from: e.currentTarget, quantity: qty });
               }}
               whileHover={reduced ? undefined : { scale: 1.02 }}
               whileTap={reduced ? undefined : { scale: 0.98 }}
