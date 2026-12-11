@@ -81,7 +81,10 @@ export function SwordTransitionProvider({ children }: { children: React.ReactNod
       const newPathname = new URL(href, location.origin).pathname;
       pendingRef.current = { panel, wrap: els.wrap, pathname: newPathname };
 
+      let navigationStarted = false;
       const onFinish = () => {
+        if (navigationStarted) return;
+        navigationStarted = true;
         router.push(href);
       };
 
