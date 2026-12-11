@@ -65,7 +65,7 @@ export default function Header() {
           <Logo className="h-7 w-auto xl:h-8" priority />
         </Link>
 
-        <div className="flex items-center gap-2 justify-self-end xl:gap-3 xl:translate-x-3">
+        <div className="flex items-center gap-2 justify-self-end xl:gap-3">
           <nav
             aria-label="Collections"
             className="flex items-center gap-2"
