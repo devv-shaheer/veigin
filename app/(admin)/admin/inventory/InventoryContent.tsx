@@ -1,7 +1,6 @@
 "use client";
 
 import { useAdjustStock } from "@/components/AdjustStockModal";
-import { archiveProductAction } from "./actions";
 import Link from "next/link";
 
 type InventoryRow = {
@@ -71,7 +70,6 @@ export function InventoryContent({
           <span className="font-medium" style={{ color: "var(--admin-emerald)" }}>
             {success === "adjusted" && "Stock successfully adjusted."}
             {success === "availability" && "Availability successfully updated."}
-            {success === "archived" && "Product archived."}
           </span>
           <Link href="/admin/inventory" className="text-xs hover:underline" style={{ color: "var(--admin-emerald)" }}>Dismiss</Link>
         </div>
@@ -240,11 +238,22 @@ export function InventoryContent({
                         >
                           Adjust
                         </button>
-                        <form action={archiveProductAction} className="inline">
+                        {/* Availability Form */}
+                        <form action="/admin/inventory/actions" method="POST" className="inline">
                           <input type="hidden" name="id" value={p.id} />
-                          <button type="submit" className="text-sm font-medium hover:underline" style={{ color: "var(--admin-crimson)" }}>
-                            Archive
-                          </button>
+                          <input type="hidden" name="action" value="setAvailability" />
+                          <select
+                            name="availability"
+                            defaultValue={p.availability}
+                            className="admin-shell__select admin-shell__select--sm"
+                            style={{ minWidth: "130px" }}
+                            onChange={(e) => e.currentTarget.form?.requestSubmit?.()}
+                          >
+                            <option value="available">Available</option>
+                            <option value="sold_out">Sold Out</option>
+                            <option value="exclusive">Exclusive</option>
+                            <option value="archived">Archived</option>
+                          </select>
                         </form>
                       </div>
                     </td>
