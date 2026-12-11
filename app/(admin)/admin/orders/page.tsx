@@ -6,7 +6,6 @@ import { LOGIN_PATH } from "@/lib/admin-paths";
 import { deriveAvailability } from "@/lib/inventory";
 import { OrdersContent } from "./OrdersContent";
 
-export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Order Management · Admin Panel",
