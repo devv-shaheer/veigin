@@ -241,7 +241,7 @@ export default async function AdminPage() {
                                 : "admin-shell__badge--success"
                           }`}
                         >
-                          {product.stock === 0 ? "Sold Out" : product.availability.replaceAll("_", " ")}
+                          {product.stock === 0 ? "Sold Out" : product.availability.replace(/_/g, " ")}
                         </span>
                       </td>
                     </tr>
@@ -307,7 +307,7 @@ export default async function AdminPage() {
                                   : "admin-shell__badge--neutral"
                           }`}
                         >
-                          {order.order_status.replaceAll("_", " ")}
+                          {order.order_status.replace(/_/g, " ")}
                         </span>
                       </td>
                       <td>
@@ -320,7 +320,7 @@ export default async function AdminPage() {
                                 : "admin-shell__badge--warning"
                           }`}
                         >
-                          {order.payment_status.replaceAll("_", " ")}
+                          {order.payment_status.replace(/_/g, " ")}
                         </span>
                       </td>
                       <td style={{ color: "var(--admin-text-muted)" }}>
