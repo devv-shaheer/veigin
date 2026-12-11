@@ -3,7 +3,6 @@ import { query, withTransaction } from "@/lib/db";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { LOGIN_PATH } from "@/lib/admin-paths";
-import { deriveAvailability } from "@/lib/inventory";
 import { OrdersContent } from "./OrdersContent";
 
 export const dynamic = "force-dynamic";
@@ -96,49 +95,58 @@ const PER_PAGE = 20;
 async function updateOrderStatusAction(formData: FormData) {
   "use server";
   const session = await verifySession();
-  if (!session) redirect(LOGIN_PATH);
-  const id = Number(formData.get("id"));
-  const newStatus = String(formData.get("order_status") ?? "");
-  if (!Number.isInteger(id) || id < 1) redirect("/admin/orders?error=invalid-order");
+  if (!session) throw new Error("Unauthorized");
 
-  await withTransaction(async (conn) => {
-    const [orders] = await conn.query<Array<{ order_status: string }>>(
-      "SELECT order_status FROM orders WHERE id = ? FOR UPDATE", [id]
+  const id = parseInt(formData.get("id") as string, 10);
+  const newStatus = formData.get("order_status") as string;
+
+  const current = await query<{ order_status: string }>(
+    "SELECT order_status FROM orders WHERE id = ?",
+    [id]
+  );
+  if (!current.length) throw new Error("Order not found");
+  if (!VALID_STATUS_TRANSITIONS[current[0].order_status]?.includes(newStatus)) {
+    throw new Error("Invalid status transition");
+  }
+
+  await query("UPDATE orders SET order_status = ? WHERE id = ?", [newStatus, id]);
+
+  // If cancelled, restore stock
+  if (newStatus === "cancelled" && current[0].order_status !== "cancelled") {
+    const items = await query<{ product_id: number | null; quantity: number }>(
+      "SELECT product_id, quantity FROM order_items WHERE order_id = ?",
+      [id]
     );
-    const current = orders[0];
-    if (!current || !VALID_STATUS_TRANSITIONS[current.order_status]?.includes(newStatus)) {
-      throw new Error("Invalid order status transition");
-    }
-    await conn.execute("UPDATE orders SET order_status = ? WHERE id = ?", [newStatus, id]);
-    if (newStatus === "cancelled") {
-      const [items] = await conn.query<Array<{ product_id: number | null; quantity: number }>>(
-        "SELECT product_id, quantity FROM order_items WHERE order_id = ?", [id]
+
+    for (const item of items) {
+      if (!item.product_id) continue;
+
+      const product = await query<{ stock: number }>(
+        "SELECT stock FROM products WHERE id = ? LIMIT 1",
+        [item.product_id]
       );
-      for (const item of items) {
-        if (!item.product_id) continue;
-        const [products] = await conn.query<Array<{ stock: number; availability: string }>>(
-          "SELECT stock, availability FROM products WHERE id = ? FOR UPDATE", [item.product_id]
+
+      if (!product.length) continue;
+
+      const oldStock = product[0].stock;
+      const newStock = oldStock + item.quantity;
+
+      await withTransaction(async (conn) => {
+        await conn.query(
+          "UPDATE products SET stock = ?, availability = CASE WHEN ? > 0 THEN 'available' ELSE 'sold_out' END WHERE id = ?",
+          [newStock, newStock, item.product_id]
         );
-        const product = products[0];
-        if (!product || product.availability === "archived") continue;
-        const oldStock = Number(product.stock);
-        const newStock = oldStock + Number(item.quantity);
-        await conn.execute(
-          "UPDATE products SET stock = ?, availability = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?",
-          [newStock, deriveAvailability(newStock, product.availability), item.product_id]
-        );
-        await conn.execute(
-          "INSERT INTO stock_audit (product_id, admin_user_id, change_type, old_stock, new_stock, adjustment, reason, reference_type, reference_id) VALUES (?, ?, 'return', ?, ?, ?, 'Order cancelled - stock restored', 'order', ?)",
+
+        await conn.query(
+          `INSERT INTO stock_audit (product_id, admin_user_id, change_type, old_stock, new_stock, adjustment, reason, reference_type, reference_id)
+           VALUES (?, ?, 'return', ?, ?, ?, 'Order cancelled - stock restored', 'order', ?)`,
           [item.product_id, session.adminId, oldStock, newStock, item.quantity, id]
         );
-      }
+      });
     }
-  });
+  }
 
   revalidatePath("/admin/orders");
-  revalidatePath("/admin/inventory");
-  revalidatePath("/admin/products");
-  revalidatePath("/products");
   redirect("/admin/orders?success=status");
 }
 
@@ -152,8 +160,8 @@ async function updatePaymentStatusAction(formData: FormData) {
   const paymentProofUrl = (formData.get("payment_proof_url") as string) || null;
   const easypaisaTxnId = (formData.get("easypaisa_txn_id") as string) || null;
 
-  const current = await query<{ payment_status: string; order_status: string; payment_proof_url: string | null; easypaisa_txn_id: string | null }>(
-    "SELECT payment_status, order_status, payment_proof_url, easypaisa_txn_id FROM orders WHERE id = ?",
+  const current = await query<{ payment_status: string; order_status: string }>(
+    "SELECT payment_status, order_status FROM orders WHERE id = ?",
     [id]
   );
   if (!current.length) throw new Error("Order not found");
@@ -161,11 +169,9 @@ async function updatePaymentStatusAction(formData: FormData) {
     throw new Error("Invalid payment status transition");
   }
 
-  const currentProof = current[0].payment_proof_url;
-  const currentTxn = current[0].easypaisa_txn_id;
   await query(
     `UPDATE orders SET payment_status = ?, payment_proof_url = ?, easypaisa_txn_id = ? WHERE id = ?`,
-    [newStatus, paymentProofUrl || currentProof, easypaisaTxnId || currentTxn, id]
+    [newStatus, paymentProofUrl, easypaisaTxnId, id]
   );
 
   if (newStatus === "paid" && current[0].order_status === "placed") {
@@ -190,8 +196,8 @@ async function addTrackingAction(formData: FormData) {
     [id]
   );
   if (!current.length) throw new Error("Order not found");
-  if (current[0].order_status !== "dispatched" && current[0].order_status !== "processing") {
-    throw new Error("Order must be processing or dispatched to add tracking");
+  if (current[0].order_status !== "dispatched" && current[0].order_status !== "placed") {
+    throw new Error("Order must be in 'placed' or 'dispatched' status to add tracking");
   }
 
   await query(
@@ -201,6 +207,16 @@ async function addTrackingAction(formData: FormData) {
 
   revalidatePath("/admin/orders");
   redirect("/admin/orders?success=tracking");
+}
+
+async function fetchDiscountCodes(): Promise<DiscountCodeRow[]> {
+  const rows = await query<DiscountCodeRow>(
+    `SELECT id, code, type, value, used_count
+     FROM discount_codes
+     WHERE is_active = 1 AND (expires_at IS NULL OR expires_at > NOW())
+     ORDER BY code`
+  );
+  return rows;
 }
 
 export default async function AdminOrdersPage({
