@@ -3,8 +3,8 @@
 import { createContext, useContext, useEffect, useRef, useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-const DURATION = 1000;
-const EASING = "cubic-bezier(0.65, 0, 0.35, 1)";
+const DURATION = 640;
+const EASING = "cubic-bezier(0.76, 0, 0.24, 1)";
 
 interface SwordTransitionContextValue {
   navigate: (href: string, els: { wrap: HTMLElement; sword: HTMLElement | null }) => void;
@@ -81,7 +81,10 @@ export function SwordTransitionProvider({ children }: { children: React.ReactNod
       const newPathname = new URL(href, location.origin).pathname;
       pendingRef.current = { panel, wrap: els.wrap, pathname: newPathname };
 
+      let navigationStarted = false;
       const onFinish = () => {
+        if (navigationStarted) return;
+        navigationStarted = true;
         router.push(href);
       };
 
@@ -117,13 +120,13 @@ export function SwordTransitionProvider({ children }: { children: React.ReactNod
             const { panel } = pending;
             panel.animate(
               [{ opacity: 1 }, { opacity: 0 }],
-              { duration: 350, easing: "ease-out", fill: "forwards" },
+              { duration: 190, easing: "ease-out", fill: "forwards" },
             ).onfinish = () => {
               panel.remove();
               document.documentElement.classList.remove("sword-transitioning");
               pendingRef.current = null;
             };
-          }, 120);
+          }, 45);
         });
       });
     };
