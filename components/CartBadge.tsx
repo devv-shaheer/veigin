@@ -12,11 +12,11 @@ export default function CartBadge() {
       href="/cart"
       ref={registerCartTarget}
       aria-label="Cart"
-      className="relative flex size-7 items-center justify-center text-bone xl:size-8"
+      className="relative flex size-9 items-center justify-center text-bone transition-transform hover:scale-105 xl:size-10"
     >
-      <IconBag />
+      <IconBag className="size-6 xl:size-7" />
       {count > 0 && (
-        <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center overflow-hidden bg-crimson px-1 font-mono text-[9px] text-bone">
+        <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center overflow-hidden bg-crimson px-1 font-mono text-[9px] text-bone">
           <AnimatePresence mode="popLayout" initial={false}>
             <motion.span
               key={count}
