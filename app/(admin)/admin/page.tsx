@@ -5,7 +5,6 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { LOGIN_PATH } from "@/lib/admin-paths";
 
-export const dynamic = "force-dynamic";
 
 export const metadata = {
   title: "Overview · Admin Panel",
