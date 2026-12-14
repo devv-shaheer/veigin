@@ -68,5 +68,3 @@ export function resolveProductImage(product: Product): string {
   return getPlaceholderImage(product.name);
 }
 
-// Re-export for backward compatibility
-export { isRealUrl } from "./media";

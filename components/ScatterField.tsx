@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useCallback } from "react";
 import { isRealUrl } from "@/lib/media";
 import {
   motion,
@@ -28,15 +28,18 @@ interface CardPositions {
   homeX: number;
   homeY: number;
   homeRot: number;
-  scatteredX: number; // entrance offset only
-  scatteredY: number; // entrance offset only
-  scatteredRot: number; // entrance rotation only
-  organizedX: number; // px offset from home to grid slot
+  scatteredX: number;
+  scatteredY: number;
+  scatteredRot: number;
+  organizedX: number;
   organizedY: number;
   organizedScale: number;
 }
 
-const SPRING = { stiffness: 180, damping: 22, mass: 0.9 };
+// Stable spring configs - defined outside component to prevent recreation
+const SPRING = { stiffness: 280, damping: 28, mass: 0.7 };
+const ENTRANCE_SPRING = { stiffness: 320, damping: 30, mass: 0.6 };
+const HOVER_SPRING = { stiffness: 400, damping: 35, mass: 0.5 };
 
 function ScatterCard({
   product,
@@ -62,6 +65,7 @@ function ScatterCard({
   const targetRot = useMotionValue(p.homeRot + p.scatteredRot);
   const targetScale = useMotionValue(1);
 
+  // Use faster spring for hover, standard for layout
   const x = useSpring(targetX, SPRING);
   const y = useSpring(targetY, SPRING);
   const rotate = useSpring(targetRot, SPRING);
@@ -70,55 +74,39 @@ function ScatterCard({
   // Keeps the label upright whatever the card's rotation is.
   const counterRotate = useTransform(rotate, (r) => -r);
 
-  useEffect(() => {
+  // Memoize the apply function to prevent re-creation
+  const applyPositions = useCallback(() => {
     if (!entered) return;
 
-    const apply = () => {
-      const tx = isOrganized ? p.organizedX : 0;
-      const ty = isOrganized ? p.organizedY : 0;
-      const tr = isOrganized ? 0 : p.homeRot;
-      const ts = isOrganized ? p.organizedScale : 1;
+    const tx = isOrganized ? p.organizedX : 0;
+    const ty = isOrganized ? p.organizedY : 0;
+    const tr = isOrganized ? 0 : p.homeRot;
+    const ts = isOrganized ? p.organizedScale : 1;
 
-      targetX.set(tx);
-      targetY.set(ty);
-      targetRot.set(tr);
-      targetScale.set(ts);
+    targetX.set(tx);
+    targetY.set(ty);
+    targetRot.set(tr);
+    targetScale.set(ts);
 
-      if (reduced) {
-        x.jump(tx);
-        y.jump(ty);
-        rotate.jump(tr);
-        scale.jump(ts);
-      }
-      hasEnteredRef.current = true;
-    };
+    if (reduced) {
+      x.jump(tx);
+      y.jump(ty);
+      rotate.jump(tr);
+      scale.jump(ts);
+    }
+    hasEnteredRef.current = true;
+  }, [entered, isOrganized, reduced, p.organizedX, p.organizedY, p.organizedScale, p.homeRot, targetX, targetY, targetRot, targetScale, x, y, rotate, scale]);
 
+  useEffect(() => {
     // Stagger only the first (entrance) movement.
     const delay = reduced || hasEnteredRef.current ? 0 : index * 60;
     if (delay === 0) {
-      apply();
+      applyPositions();
       return;
     }
-    const id = window.setTimeout(apply, delay);
+    const id = window.setTimeout(applyPositions, delay);
     return () => window.clearTimeout(id);
-  }, [
-    entered,
-    isOrganized,
-    reduced,
-    index,
-    p.organizedX,
-    p.organizedY,
-    p.organizedScale,
-    p.homeRot,
-    targetX,
-    targetY,
-    targetRot,
-    targetScale,
-    x,
-    y,
-    rotate,
-    scale,
-  ]);
+  }, [applyPositions, reduced, index]);
 
   const hasRealMainImage =
     product.media?.[0] && (
@@ -148,9 +136,8 @@ return (
       onFocus={() => setActive(true)}
       onBlur={() => setActive(false)}
     >
-      <motion.div
-        whileHover={{ scale: 1.02 }}
-        className="relative rounded-none border border-silver/30 bg-panel"
+      <div
+        className="relative rounded-none border border-silver/30 bg-panel transition-transform duration-150 ease-out hover:scale-[1.02] focus-within:scale-[1.02]"
         style={{ aspectRatio: "3 / 4" }}
       >
         {hasRealMainImage ? (
@@ -171,7 +158,7 @@ return (
             PHOTO
           </span>
         )}
-      </motion.div>
+      </div>
 
       <motion.span
         className="pointer-events-none absolute left-1/2 top-full z-20 mt-2 w-max max-w-[42vw] -translate-x-1/2 text-center opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"

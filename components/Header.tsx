@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import Logo from "@/components/Logo";
+import LogoShimmer from "@/components/LogoShimmer";
 import MobileMenu from "@/components/MobileMenu";
 import { IconSearch, IconUser } from "@/components/icons";
 import CartBadge from "@/components/CartBadge";
@@ -62,7 +62,7 @@ export default function Header() {
           aria-label="Veigin home"
           className="justify-self-center"
         >
-          <Logo className="h-7 w-auto xl:h-8" priority />
+          <LogoShimmer className="h-7 w-auto xl:h-8" priority />
         </Link>
 
         <div className="flex items-center gap-2 justify-self-end xl:gap-3">

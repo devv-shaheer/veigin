@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import Logo from "@/components/Logo";
+import LogoShimmer from "@/components/LogoShimmer";
 import { IconBag, IconClose, IconMenu } from "@/components/icons";
 import { primaryNav, secondaryNav, utilityNav } from "@/lib/nav";
 import type { NavLink } from "@/lib/nav";
@@ -74,7 +74,7 @@ export default function MobileMenu() {
           <IconMenu />
         </button>
         <Link href="/" aria-label="Veigin home">
-          <Logo className="h-7 w-auto" />
+          <LogoShimmer className="h-7 w-auto" />
         </Link>
         <Link
           href="/cart"
@@ -109,7 +109,7 @@ export default function MobileMenu() {
           }`}
         >
           <div className="flex items-center justify-between border-b border-silver/15 px-4 py-3">
-            <Logo className="h-7 w-auto" />
+            <LogoShimmer className="h-7 w-auto" />
             <button
               type="button"
               aria-label="Close menu"

@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { CartProvider } from "@/components/CartProvider";
 import { SwordTransitionProvider } from "@/components/SwordTransition";
+import CrimsonCursorTrail from "@/components/CrimsonCursorTrail";
 
 export default function StorefrontLayout({
   children,
@@ -14,6 +15,7 @@ export default function StorefrontLayout({
 }) {
   return (
     <CartProvider>
+      <CrimsonCursorTrail />
       <SwordTransitionProvider>
         <GrainOverlay />
         <BackgroundLights />

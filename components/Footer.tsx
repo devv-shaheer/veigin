@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Logo from "@/components/Logo";
+import LogoShimmer from "@/components/LogoShimmer";
 import { footerColumns } from "@/lib/nav";
 
 export default function Footer() {
@@ -9,7 +9,7 @@ export default function Footer() {
         <div className="grid gap-10 md:grid-cols-[1.4fr_repeat(4,1fr)]">
           <div>
             <Link href="/" aria-label="Veigin home">
-              <Logo className="h-8 w-auto" />
+              <LogoShimmer className="h-8 w-auto" />
             </Link>
             <p className="mt-4 max-w-xs font-poppins text-xs leading-relaxed text-muted">
               Gothic and alternative jewellery, forged for the dark at heart.

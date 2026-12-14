@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { getHomeProducts } from "@/lib/products";
 import ScatterField from "@/components/ScatterField";
 import ExploreButton from "@/components/ExploreButton";
+import HeadingReveal from "@/components/HeadingReveal";
 
 async function HomeContent() {
   const products = await getHomeProducts();
@@ -10,9 +11,9 @@ async function HomeContent() {
       <div className="relative min-h-[calc(100vh-4rem)] flex items-center">
         <div className="grid gap-8 lg:grid-cols-[1fr_55%] lg:items-center lg:gap-12 w-full">
           <div className="z-10">
-            <h1 className="font-heading text-[4rem] leading-[1] text-foreground sm:text-[5rem] lg:translate-x-4">
+            <HeadingReveal className="font-heading text-[4rem] leading-[1] text-foreground sm:text-[5rem] lg:translate-x-4" stagger={0.025}>
               WEAR <span className="font-heading text-accent">the dark.</span>
-            </h1>
+            </HeadingReveal>
             <p className="mt-4 font-display font-medium text-sm uppercase tracking-[0.2em] text-muted">
               PREMIUM GOTHIC JEWELLERY.
             </p>

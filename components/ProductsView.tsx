@@ -1,5 +1,5 @@
-import ProductCard from "@/components/ProductCard";
 import CategorySections from "@/components/CategorySections";
+import ProductGrid from "@/components/ProductGrid";
 import { getAllProducts } from "@/lib/products";
 import type { ProductFilters } from "@/lib/products";
 
@@ -28,11 +28,7 @@ export default async function ProductsView({
       ) : grouped ? (
         <CategorySections products={products} />
       ) : (
-        <div className="product-grid grid grid-cols-2 gap-6 sm:grid-cols-3 lg:grid-cols-4">
-          {products.map((p, i) => (
-            <ProductCard key={p.id} product={p} index={i} />
-          ))}
-        </div>
+        <ProductGrid products={products} />
       )}
     </main>
   );
