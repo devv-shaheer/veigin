@@ -10,7 +10,7 @@ import { cardImage } from "@/lib/mock-media";
 
 const HOVER_SCALE = 0.9;
 const MIN_SCALE = 1.08;
-const HOVER_DELAY = 180;
+const HOVER_DELAY = 120;
 const PAD = { x: 12, top: 64, bottom: 12 };
 
 const SPRING = { stiffness: 260, damping: 30, mass: 0.8 };

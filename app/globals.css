@@ -439,7 +439,7 @@ body:has(.product-card[data-open="true"]) .product-card:not([data-open="true"]) 
   text-decoration: none;
   border: 1px solid transparent;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   white-space: nowrap;
 }
 

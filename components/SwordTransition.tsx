@@ -3,7 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useCallback } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-const DURATION = 640;
+const DURATION = 500;
 const EASING = "cubic-bezier(0.76, 0, 0.24, 1)";
 
 interface SwordTransitionContextValue {
