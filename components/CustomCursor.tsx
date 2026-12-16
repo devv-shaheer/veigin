@@ -12,46 +12,78 @@ export default function CustomCursor() {
     if (!finePointer.matches || reducedMotion.matches) return;
 
     document.documentElement.classList.add("veigin-custom-cursor");
-    let x = window.innerWidth / 2;
-    let y = window.innerHeight / 2;
-    let ringX = x;
-    let ringY = y;
-    let frame = 0;
+
+    let targetX = 0;
+    let targetY = 0;
+    let ringX = 0;
+    let ringY = 0;
+    let frame: number | null = null;
+
+    const animateRing = () => {
+      ringX += (targetX - ringX) * 0.24;
+      ringY += (targetY - ringY) * 0.24;
+
+      if (ringRef.current) {
+        ringRef.current.style.transform =
+          `translate3d(${ringX}px,${ringY}px,0) translate(-50%,-50%)`;
+      }
+
+      const dx = targetX - ringX;
+      const dy = targetY - ringY;
+      if (dx * dx + dy * dy > 0.16) {
+        frame = requestAnimationFrame(animateRing);
+      } else {
+        ringX = targetX;
+        ringY = targetY;
+        frame = null;
+      }
+    };
 
     const move = (event: PointerEvent) => {
-      x = event.clientX;
-      y = event.clientY;
-      dotRef.current?.classList.add("is-visible");
+      targetX = event.clientX;
+      targetY = event.clientY;
+
+      if (dotRef.current) {
+        dotRef.current.style.transform =
+          `translate3d(${targetX}px,${targetY}px,0) translate(-50%,-50%)`;
+        dotRef.current.classList.add("is-visible");
+      }
       ringRef.current?.classList.add("is-visible");
+
+      if (frame === null) {
+        ringX = ringX || targetX;
+        ringY = ringY || targetY;
+        frame = requestAnimationFrame(animateRing);
+      }
     };
-    const animate = () => {
-      ringX += (x - ringX) * 0.22;
-      ringY += (y - ringY) * 0.22;
-      if (dotRef.current) dotRef.current.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-50%)`;
-      if (ringRef.current) ringRef.current.style.transform = `translate3d(${ringX}px,${ringY}px,0) translate(-50%,-50%)`;
-      frame = requestAnimationFrame(animate);
-    };
+
     const over = (event: PointerEvent) => {
       const target = event.target;
-      const interactive = target instanceof Element && !!target.closest("a,button,[role='button'],input,select,textarea,label");
+      const interactive =
+        target instanceof Element &&
+        !!target.closest("a,button,[role='button'],input,select,textarea,label");
       ringRef.current?.classList.toggle("is-hovering", interactive);
     };
+
     const leave = () => {
       dotRef.current?.classList.remove("is-visible");
       ringRef.current?.classList.remove("is-visible");
+      if (frame !== null) cancelAnimationFrame(frame);
+      frame = null;
     };
 
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerover", over, { passive: true });
-    window.addEventListener("pointerout", over, { passive: true });
     window.addEventListener("blur", leave);
-    frame = requestAnimationFrame(animate);
+    window.addEventListener("pointerleave", leave);
+    frame = null;
+
     return () => {
-      cancelAnimationFrame(frame);
+      if (frame !== null) cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", move);
       window.removeEventListener("pointerover", over);
-      window.removeEventListener("pointerout", over);
       window.removeEventListener("blur", leave);
+      window.removeEventListener("pointerleave", leave);
       document.documentElement.classList.remove("veigin-custom-cursor");
     };
   }, []);
