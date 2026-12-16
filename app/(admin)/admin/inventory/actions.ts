@@ -1,5 +1,6 @@
-import type { RowDataPacket } from "mysql2/promise";
 "use server";
+
+import type { RowDataPacket } from "mysql2/promise";
 
 import { verifySession } from "@/lib/admin-auth";
 import { query, withTransaction } from "@/lib/db";
@@ -62,7 +63,7 @@ export async function restoreProductAction(formData: FormData): Promise<void> {
   const id = Number(formData.get("id"));
   if (!Number.isInteger(id) || id < 1) redirect("/admin/products?error=invalid-product");
   await withTransaction(async (conn) => {
-    const [rows] = await conn.query<Array<{ stock: number; availability: string }>>(
+    const [rows] = await conn.query<Array<RowDataPacket & { stock: number; availability: string }>>(
       "SELECT stock, availability FROM products WHERE id = ? FOR UPDATE", [id]
     );
     const product = rows[0];
