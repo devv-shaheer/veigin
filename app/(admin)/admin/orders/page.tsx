@@ -1,3 +1,4 @@
+import type { RowDataPacket } from "mysql2/promise";
 import { verifySession } from "@/lib/admin-auth";
 import { query, withTransaction } from "@/lib/db";
 import { revalidatePath } from "next/cache";
@@ -101,7 +102,7 @@ async function updateOrderStatusAction(formData: FormData) {
   if (!Number.isInteger(id) || id < 1) redirect("/admin/orders?error=invalid-order");
 
   await withTransaction(async (conn) => {
-    const [orders] = await conn.query<Array<{ order_status: string }>>(
+    const [orders] = await conn.query<Array<RowDataPacket & { order_status: string }>>(
       "SELECT order_status FROM orders WHERE id = ? FOR UPDATE", [id]
     );
     const current = orders[0];
@@ -110,12 +111,12 @@ async function updateOrderStatusAction(formData: FormData) {
     }
     await conn.execute("UPDATE orders SET order_status = ? WHERE id = ?", [newStatus, id]);
     if (newStatus === "cancelled") {
-      const [items] = await conn.query<Array<{ product_id: number | null; quantity: number }>>(
+      const [items] = await conn.query<Array<RowDataPacket & { product_id: number | null; quantity: number }>>(
         "SELECT product_id, quantity FROM order_items WHERE order_id = ?", [id]
       );
       for (const item of items) {
         if (!item.product_id) continue;
-        const [products] = await conn.query<Array<{ stock: number; availability: string }>>(
+        const [products] = await conn.query<Array<RowDataPacket & { stock: number; availability: string }>>(
           "SELECT stock, availability FROM products WHERE id = ? FOR UPDATE", [item.product_id]
         );
         const product = products[0];
