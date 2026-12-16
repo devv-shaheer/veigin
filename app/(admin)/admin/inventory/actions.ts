@@ -1,3 +1,4 @@
+import type { RowDataPacket } from "mysql2/promise";
 "use server";
 
 import { verifySession } from "@/lib/admin-auth";
@@ -22,7 +23,7 @@ export async function adjustStockAction(formData: FormData): Promise<void> {
   if (!Number.isInteger(id) || id < 1 || !Number.isInteger(adjustment) || adjustment === 0) redirect("/admin/inventory?error=invalid-adjustment");
 
   await withTransaction(async (conn) => {
-    const [rows] = await conn.query<Array<{ stock: number; availability: string }>>(
+    const [rows] = await conn.query<Array<RowDataPacket & { stock: number; availability: string }>>(
       "SELECT stock, availability FROM products WHERE id = ? FOR UPDATE", [id]
     );
     const product = rows[0];
