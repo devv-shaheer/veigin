@@ -1,152 +1,102 @@
 "use client";
 
-import { createContext, useContext, useEffect, useRef, useCallback } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-const DURATION = 640;
-const EASING = "cubic-bezier(0.76, 0, 0.24, 1)";
+type TransitionContextValue = {
+  navigate: (href: string, els?: { wrap: HTMLElement; sword: HTMLElement | null }) => void;
+};
 
-interface SwordTransitionContextValue {
-  navigate: (href: string, els: { wrap: HTMLElement; sword: HTMLElement | null }) => void;
-}
+const TransitionContext = createContext<TransitionContextValue | null>(null);
+const DURATION = 460;
+const EASE = "cubic-bezier(.76,0,.24,1)";
 
-const SwordTransitionContext = createContext<SwordTransitionContextValue | null>(null);
-
-export function useSwordTransition(): SwordTransitionContextValue {
-  const ctx = useContext(SwordTransitionContext);
-  if (!ctx) throw new Error("useSwordTransition must be used within SwordTransitionProvider");
-  return ctx;
-}
-
-interface PendingTransition {
-  panel: HTMLDivElement;
-  wrap: HTMLElement;
-  pathname: string;
+export function useSwordTransition() {
+  const value = useContext(TransitionContext);
+  if (!value) throw new Error("useSwordTransition must be used within SwordTransitionProvider");
+  return value;
 }
 
 export function SwordTransitionProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const pendingRef = useRef<PendingTransition | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  const pendingPathRef = useRef<string | null>(null);
+  const busyRef = useRef(false);
 
-  const navigate = useCallback(
-    (href: string, els: { wrap: HTMLElement; sword: HTMLElement | null }) => {
-      if (pendingRef.current) {
-        router.push(href);
-        return;
-      }
-
-      const prefersReducedMotion =
-        typeof window !== "undefined" &&
-        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-      if (prefersReducedMotion) {
-        router.push(href);
-        return;
-      }
-
-      const wrapRect = els.wrap.getBoundingClientRect();
-      const seamX = els.sword ? els.sword.getBoundingClientRect().left : wrapRect.left;
-      const D = window.innerWidth - seamX + 2;
-
-      const panel = document.createElement("div");
-      panel.style.position = "fixed";
-      panel.style.top = "0";
-      panel.style.bottom = "0";
-      panel.style.width = `${window.innerWidth + 8}px`;
-      panel.style.left = `${seamX - (window.innerWidth + 8)}px`;
-      panel.style.backgroundColor = "var(--color-background)";
-      panel.style.borderRight = "1px solid var(--color-accent)";
-      panel.style.zIndex = "9990";
-      panel.style.pointerEvents = "none";
-      panel.style.willChange = "transform";
-      document.body.appendChild(panel);
-
-      document.documentElement.classList.add("sword-transitioning");
-
-      const keyframes: Keyframe[] = [
-        { transform: "translateX(0)" },
-        { transform: `translateX(${D}px)` },
-      ];
-
-      const timing: KeyframeAnimationOptions = {
-        duration: DURATION,
-        easing: EASING,
-        fill: "forwards",
-      };
-
-      const wrapAnim = els.wrap.animate(keyframes, timing);
-      const panelAnim = panel.animate(keyframes, timing);
-
-      const newPathname = new URL(href, location.origin).pathname;
-      pendingRef.current = { panel, wrap: els.wrap, pathname: newPathname };
-
-      let navigationStarted = false;
-      const onFinish = () => {
-        if (navigationStarted) return;
-        navigationStarted = true;
-        router.push(href);
-      };
-
-      wrapAnim.onfinish = onFinish;
-      panelAnim.onfinish = onFinish;
-
-      const safetyTimer = window.setTimeout(() => {
-        if (pendingRef.current) {
-          wrapAnim.cancel();
-          panelAnim.cancel();
-          panel.remove();
-          document.documentElement.classList.remove("sword-transitioning");
-          pendingRef.current = null;
-        }
-      }, 5000);
-
-      wrapAnim.oncancel = () => window.clearTimeout(safetyTimer);
-      panelAnim.oncancel = () => window.clearTimeout(safetyTimer);
-    },
-    [router],
-  );
-
-  useEffect(() => {
-    const pending = pendingRef.current;
-    if (!pending) return;
-    if (pathname !== pending.pathname) return;
-
-    const waitFrames = () => {
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          setTimeout(() => {
-            if (pendingRef.current !== pending) return;
-            const { panel } = pending;
-            panel.animate(
-              [{ opacity: 1 }, { opacity: 0 }],
-              { duration: 190, easing: "ease-out", fill: "forwards" },
-            ).onfinish = () => {
-              panel.remove();
-              document.documentElement.classList.remove("sword-transitioning");
-              pendingRef.current = null;
-            };
-          }, 45);
-        });
-      });
-    };
-
-    waitFrames();
-  }, [pathname]);
-
-  useEffect(() => {
-    return () => {
-      if (pendingRef.current) {
-        pendingRef.current.panel.remove();
-        document.documentElement.classList.remove("sword-transitioning");
-        pendingRef.current = null;
-      }
-    };
+  const cleanup = useCallback(() => {
+    panelRef.current?.remove();
+    panelRef.current = null;
+    pendingPathRef.current = null;
+    busyRef.current = false;
+    document.documentElement.classList.remove("veigin-transitioning");
   }, []);
 
-  return (
-    <SwordTransitionContext.Provider value={{ navigate }}>
-      {children}
-    </SwordTransitionContext.Provider>
-  );
+  const navigate = useCallback((href: string) => {
+    if (busyRef.current) return;
+    const target = new URL(href, window.location.href);
+    if (target.origin !== window.location.origin || target.pathname === pathname) {
+      router.push(href);
+      return;
+    }
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      router.push(href);
+      return;
+    }
+
+    busyRef.current = true;
+    pendingPathRef.current = target.pathname;
+    const panel = document.createElement("div");
+    panel.className = "veigin-page-wipe";
+    panel.setAttribute("aria-hidden", "true");
+    document.body.appendChild(panel);
+    panelRef.current = panel;
+    document.documentElement.classList.add("veigin-transitioning");
+
+    const cover = panel.animate(
+      [{ transform: "translate3d(-101%,0,0)" }, { transform: "translate3d(0,0,0)" }],
+      { duration: DURATION, easing: EASE, fill: "forwards" },
+    );
+    cover.onfinish = () => router.push(href);
+
+    window.setTimeout(() => {
+      if (busyRef.current && pendingPathRef.current === target.pathname) {
+        cleanup();
+        router.push(href);
+      }
+    }, 3500);
+  }, [cleanup, pathname, router]);
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      const anchor = target.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor || anchor.target === "_blank" || anchor.hasAttribute("download")) return;
+      const url = new URL(anchor.href, window.location.href);
+      if (url.origin !== window.location.origin || url.pathname === pathname || url.hash && url.pathname === pathname) return;
+      if (anchor.getAttribute("data-no-transition") === "true") return;
+      event.preventDefault();
+      event.stopPropagation();
+      navigate(url.pathname + url.search + url.hash);
+    };
+    document.addEventListener("click", onClick, true);
+    return () => document.removeEventListener("click", onClick, true);
+  }, [navigate, pathname]);
+
+  useEffect(() => {
+    if (!busyRef.current || !panelRef.current || pendingPathRef.current !== pathname) return;
+    const panel = panelRef.current;
+    requestAnimationFrame(() => {
+      panel.animate(
+        [{ transform: "translate3d(0,0,0)" }, { transform: "translate3d(101%,0,0)" }],
+        { duration: DURATION, easing: EASE, fill: "forwards" },
+      ).onfinish = cleanup;
+    });
+  }, [cleanup, pathname]);
+
+  useEffect(() => cleanup, [cleanup]);
+
+  return <TransitionContext.Provider value={{ navigate }}>{children}</TransitionContext.Provider>;
 }
