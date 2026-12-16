@@ -17,12 +17,10 @@ export default function CustomCursor() {
     let ringX = x;
     let ringY = y;
     let frame = 0;
-    let visible = false;
 
     const move = (event: PointerEvent) => {
       x = event.clientX;
       y = event.clientY;
-      visible = true;
       dotRef.current?.classList.add("is-visible");
       ringRef.current?.classList.add("is-visible");
     };
@@ -39,7 +37,6 @@ export default function CustomCursor() {
       ringRef.current?.classList.toggle("is-hovering", interactive);
     };
     const leave = () => {
-      visible = false;
       dotRef.current?.classList.remove("is-visible");
       ringRef.current?.classList.remove("is-visible");
     };
