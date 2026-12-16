@@ -6,6 +6,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { CartProvider } from "@/components/CartProvider";
 import { SwordTransitionProvider } from "@/components/SwordTransition";
+import CustomCursor from "@/components/CustomCursor";
 
 export default function StorefrontLayout({
   children,
@@ -15,6 +16,7 @@ export default function StorefrontLayout({
   return (
     <CartProvider>
       <SwordTransitionProvider>
+        <CustomCursor />
         <GrainOverlay />
         <BackgroundLights />
         <div className="relative z-10 flex min-h-screen flex-col">
