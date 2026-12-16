@@ -6,7 +6,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCart } from "@/components/CartProvider";
 import type { Product } from "@/lib/products";
-import { cardImage } from "@/lib/mock-media";
 
 const HOVER_SCALE = 0.9;
 const MIN_SCALE = 1.08;
